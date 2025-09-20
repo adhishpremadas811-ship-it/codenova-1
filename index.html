@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engineering Student Assistant</title>
+<script src="https://cdn.jsdelivr.net/npm/mathjs@11.8.0/lib/browser/math.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial,sans-serif; background:#f4f7fb; margin:0; padding:20px; }
+h1,h2 { text-align:center; color:#2c3e50; }
+.semester { margin:30px 0; }
+.topic { background:white; margin:10px 0; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.topic-header { padding:15px; font-weight:bold; cursor:pointer; background:#3498db; color:white; border-radius:8px 8px 0 0; }
+.topic-content { display:none; padding:15px; }
+.diagram { margin:15px 0; text-align:center; }
+.diagram svg { max-width:100%; height:auto; }
+input, textarea { width:100%; padding:10px; margin:8px 0; border-radius:8px; border:1px solid #ccc; }
+button { padding:10px 15px; border:none; border-radius:8px; background:#27ae60; color:white; cursor:pointer; margin-top:5px; }
+#resultBox, #engMathResult, #physicsResult, #humanAIResult { margin-top:15px; padding:10px; background:#eaf2f8; border-radius:8px; min-height:40px; }
+canvas { margin-top:15px; }
+</style>
+</head>
+<body>
+
+<h1>Engineering Student Assistant</h1>
+
+<!-- Semester Topics -->
+<div class="semester">
+<h2>Important Topics</h2>
+<div class="topic">
+<div class="topic-header">Calculus: Derivatives</div>
+<div class="topic-content">
+<p>Derivative shows how a function changes. Slope of curve at a point.</p>
+<div class="diagram">
+<svg width="300" height="150">
+<line x1="50" y1="120" x2="250" y2="30" stroke="blue" stroke-width="2"/>
+<circle cx="150" cy="75" r="5" fill="red"/>
+<text x="160" y="70" fill="black">Slope = dy/dx</text>
+</svg>
+</div>
+</div>
+</div>
+
+<div class="topic">
+<div class="topic-header">Physics: Ohm's Law</div>
+<div class="topic-content">
+<p>Voltage = Current x Resistance. Describes electricity flow.</p>
+<div class="diagram">
+<svg width="300" height="100">
+<rect x="50" y="30" width="50" height="40" fill="#f1c40f" stroke="black"/>
+<line x1="100" y1="50" x2="200" y2="50" stroke="black" stroke-width="2"/>
+<rect x="200" y="40" width="40" height="20" fill="#e74c3c" stroke="black"/>
+<text x="120" y="45" fill="black">I</text>
+<text x="55" y="80" fill="black">Battery (V)</text>
+<text x="190" y="80" fill="black">Resistor (R)</text>
+</svg>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Math Assistant -->
+<div class="semester">
+<h2>Mathematics Assistant</h2>
+<div class="topic">
+<div class="topic-header">Solve Math Problems</div>
+<div class="topic-content">
+<p>Enter equation, derivative, integral, or function to graph.</p>
+<input type="text" id="mathInput" placeholder="e.g., solve 2*x^2 + 3*x -5=0">
+<button id="solveBtn">Solve</button>
+<div id="resultBox"></div>
+<canvas id="mathGraph" width="300" height="200"></canvas>
+</div>
+</div>
+</div>
+
+<!-- Engineering Physics Assistant -->
+<div class="semester">
+<h2>Engineering Physics Assistant</h2>
+<div class="topic">
+<div class="topic-header">Physics Problem Solver</div>
+<div class="topic-content">
+<p>Enter physics problems (mechanics, kinematics, electricity) and get step-by-step explanations and diagrams.</p>
+<textarea id="physicsInput" placeholder="e.g., calculate the final velocity of a body with u=0, a=9.8, t=5s" rows="3"></textarea>
+<button id="physicsSolveBtn">Solve</button>
+<div id="physicsResult"></div>
+<div id="physicsDiagram" class="diagram"></div>
+</div>
+</div>
+</div>
+
+<!-- Human Support -->
+<div class="semester">
+<h2>Human Support</h2>
+<div class="topic">
+<div class="topic-header">Get Assistance</div>
+<div class="topic-content">
+<p>Use the AI assistant below, or request human support if necessary.</p>
+<input type="text" id="humanAIInput" placeholder="Ask a question (e.g., explain Ohm's Law)">
+<button id="humanAISolveBtn">Ask AI</button>
+<div id="humanAIResult"></div>
+<hr style="margin:15px 0;">
+<p>If AI is not enough, click below to contact human support:</p>
+<button id="contactHumanBtn">Request Human Support</button>
+</div>
+</div>
+</div>
+
+<script>
+// Collapsible sections
+document.querySelectorAll('.topic-header').forEach(h=>{
+h.addEventListener('click',()=>{
+  const content = h.nextElementSibling;
+  content.style.display = content.style.display==='block'?'none':'block';
+});
+});
+
+// Math Assistant
+const solveBtn = document.getElementById('solveBtn');
+const mathInput = document.getElementById('mathInput');
+const resultBox = document.getElementById('resultBox');
+const mathGraph = document.getElementById('mathGraph').getContext('2d');
+let chartInstance;
+
+function plotGraph(expr){
+  try{
+    const xValues=[], yValues=[];
+    for(let x=-10;x<=10;x+=0.5){
+      xValues.push(x);
+      const scope={x:x};
+      yValues.push(math.evaluate(expr,scope));
+    }
+    if(chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(mathGraph,{
+      type:'line',
+      data:{labels:xValues, datasets:[{label:expr, data:yValues, borderColor:'#e67e22', fill:false}]},
+      options:{scales:{x:{title:{display:true,text:'x'}}, y:{title:{display:true,text:'y'}}}}
+    });
+  }catch(e){}
+}
+
+solveBtn.addEventListener('click',()=>{
+  const input = mathInput.value.trim();
+  if(!input){ resultBox.textContent="Please enter a problem."; return;}
+  let output="";
+  try{
+    if(input.toLowerCase().startsWith("solve") || input.includes("=")){
+      let eqStr = input.replace(/^solve\s*/i,'');
+      const eqNode = math.parse(eqStr);
+      const solutions = math.solve(eqNode,'x');
+      output="Solution: x = "+solutions.join(', ');
+      plotGraph(eqStr.split('=')[0]);
+    } else if(input.toLowerCase().startsWith("derivative") || input.toLowerCase().startsWith("diff")){
+      const expr=input.replace(/derivative|diff/i,'').trim();
+      const d=math.derivative(expr,'x').toString();
+      output="Derivative: "+d;
+      plotGraph(d);
+    } else if(input.toLowerCase().startsWith("integrate") || input.toLowerCase().startsWith("int")){
+      const expr=input.replace(/integrate|int/i,'').trim();
+      const integral=math.integral(expr,'x').toString();
+      output="Integral: "+integral+" + C";
+    } else{
+      const val=math.evaluate(input);
+      output="Result: "+val;
+      plotGraph(input);
+    }
+  }catch(e){ output="Error: "+e.message;}
+  resultBox.textContent=output;
+});
+
+// Engineering Physics Assistant
+const physicsInput = document.getElementById('physicsInput');
+const physicsBtn = document.getElementById('physicsSolveBtn');
+const physicsResult = document.getElementById('physicsResult');
+const physicsDiagram = document.getElementById('physicsDiagram');
+
+physicsBtn.addEventListener('click',()=>{
+  const input = physicsInput.value.trim().toLowerCase();
+  physicsResult.textContent = '';
+  physicsDiagram.innerHTML = '';
+  if(!input){ physicsResult.textContent="Please enter a physics problem."; return; }
+  try {
+    let resultText = '';
+    let diagramHTML = '';
+
+    // Mechanics
+    if(input.includes("final velocity") || input.includes("v=")){
+      const uMatch = input.match(/u\s*=\s*([\d.]+)/);
+      const aMatch = input.match(/a\s*=\s*([\d.]+)/);
+      const tMatch = input.match(/t\s*=\s*([\d.]+)/);
+      if(uMatch && aMatch && tMatch){
+        const u=parseFloat(uMatch[1]);
+        const a=parseFloat(aMatch[1]);
+        const t=parseFloat(tMatch[1]);
+        const v = u + a*t;
+        resultText = `Using v = u + a*t: v = ${v.toFixed(2)} m/s`;
+        diagramHTML = `<svg width="300" height="150">
+                        <line x1="50" y1="120" x2="250" y2="50" stroke="blue" stroke-width="3"/>
+                        <text x="60" y="140" fill="black">Initial velocity u=${u}</text>
+                        <text x="180" y="40" fill="black">Final velocity v=${v.toFixed(2)}</text>
+                       </svg>`;
+      } else resultText="Could not parse u,a,t. Use u= , a= , t=";
+    }
+    // Ohm's Law
+    else if(input.includes("ohm") || input.includes("voltage") || input.includes("current") || input.includes("resistance")){
+      const vMatch = input.match(/v\s*=\s*([\d.]+)/);
+      const iMatch = input.match(/i\s*=\s*([\d.]+)/);
+      const rMatch = input.match(/r\s*=\s*([\d.]+)/);
+      if(vMatch && rMatch && !iMatch){
+        const v=parseFloat(vMatch[1]);
+        const r=parseFloat(rMatch[1]);
+        const i=v/r;
+        resultText = `Ohm's law: I=V/R=${i.toFixed(2)}A`;
+        diagramHTML = `<svg width="300" height="100">
+                        <rect x="50" y="30" width="50" height="40" fill="#f1c40f" stroke="black"/>
+                        <line x1="100" y1="50" x2="200" y2="50" stroke="black" stroke-width="2"/>
+                        <rect x="200" y="40" width="40" height="20" fill="#e74c3c" stroke="black"/>
+                        <text x="120" y="45" fill="black">I=${i.toFixed(2)}A</text>
+                        <text x="55" y="80" fill="black">Battery V=${v}</text>
+                        <text x="190" y="80" fill="black">R=${r}Ω</text>
+                       </svg>`;
+      } else resultText="Provide at least two values among V,I,R.";
+    }
+    else resultText="Physics assistant supports basic mechanics & Ohm's law.";
+    physicsResult.innerHTML=resultText;
+    physicsDiagram.innerHTML=diagramHTML;
+  } catch(e){ physicsResult.textContent="Error: "+e.message;}
+});
+
+// Human Support
+const humanAIInput = document.getElementById('humanAIInput');
+const humanAISolveBtn = document.getElementById('humanAISolveBtn');
+const humanAIResult = document.getElementById('humanAIResult');
+const contactHumanBtn = document.getElementById('contactHumanBtn');
+
+humanAISolveBtn.addEventListener('click',()=>{
+  const question = humanAIInput.value.trim().toLowerCase();
+  if(!question){ humanAIResult.textContent="Please enter a question."; return; }
+  let response = "";
+  if(question.includes("ohm") || question.includes("voltage")){
+    response = "Ohm's Law: Voltage = Current x Resistance. Use V=IR to solve circuits.";
+  } else if(question.includes("derivative")){
+    response = "Derivatives show how a function changes. For example, derivative of x^2 is 2x.";
+  } else if(question.includes("integral")){
+    response = "Integrals calculate the area under a curve. Example: integral of x^2 dx = x^3/3 + C.";
+  } else{
+    response = "AI Assistant: Sorry, I need more specific details. You can request human support if necessary.";
+  }
+  humanAIResult.textContent = response;
+});
+
+contactHumanBtn.addEventListener('click',()=>{
+  window.location.href = "mailto:your-support-email@example.com?subject=Human%20Support%20Request&body=I%20need%20assistance%20with%20my%20engineering%20problem.";
+});
+</script>
+
+</body>
+</html>
